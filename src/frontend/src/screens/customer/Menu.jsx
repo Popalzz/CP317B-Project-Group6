@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link, useParams, useNavigate} from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { fetchMenu, createOrder } from "../../api";
+import ScheduleForm from "./ScheduleForm";
+
+// Demo values until login and address entry exist
+const CUSTOMER_ID = 1;
+const DELIVERY_LOCATION = { latitude: 43.4643, longitude: -80.5204 };
 
 export default function Menu() {
   const { id } = useParams();
@@ -49,31 +54,26 @@ export default function Menu() {
   const cartItems = items.filter((i) => cart[i.id]);
   const total = cartItems.reduce((sum, i) => sum + i.price * cart[i.id], 0);
 
-  //new changes for ordering
   async function handlePlaceOrder() {
-  const orderItems = cartItems.map((item) => ({
-    item_id: item.id,
-    quantity: cart[item.id],
-  }));
+    const orderItems = cartItems.map((item) => ({
+      item_id: item.id,
+      quantity: cart[item.id],
+    }));
 
-  const orderData = {
-    customer_id: 1,
-    restaurant_id: Number(id),
-    items: orderItems,
-    delivery_location: {
-      latitude: 43.4643,
-      longitude: -80.5204,
-    },
-  };
+    const orderData = {
+      customer_id: CUSTOMER_ID,
+      restaurant_id: Number(id),
+      items: orderItems,
+      delivery_location: DELIVERY_LOCATION,
+    };
 
-  try {
-    const order = await createOrder(orderData);
-
-    navigate(`/customer/order/${order.order_id}`);
-  } catch (err) {
-    setError(err.message || "Failed to place order.");
+    try {
+      const order = await createOrder(orderData);
+      navigate(`/customer/order/${order.order_id}`);
+    } catch (err) {
+      setError(err.message || "Failed to place order.");
+    }
   }
-}
 
   return (
     <main style={{ maxWidth: 600, margin: "0 auto", padding: 16 }}>
@@ -143,12 +143,21 @@ export default function Menu() {
           <p>
             <strong>Total: ${total.toFixed(2)}</strong>
           </p>
-          <button
-            style={{ padding: 10, fontSize: 16 }}
-            onClick={handlePlaceOrder}
-          >
+          <button style={{ padding: 10, fontSize: 16 }} onClick={handlePlaceOrder}>
             Place Order
           </button>
+
+          <ScheduleForm
+            restaurantId={Number(id)}
+            restaurantName={restaurant ? restaurant.name : ""}
+            lines={cartItems.map((i) => ({
+              item_id: i.id,
+              name: i.name,
+              quantity: cart[i.id],
+            }))}
+            deliveryLocation={DELIVERY_LOCATION}
+            customerId={CUSTOMER_ID}
+          />
         </section>
       )}
     </main>

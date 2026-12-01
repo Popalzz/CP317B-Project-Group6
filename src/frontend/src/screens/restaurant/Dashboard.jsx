@@ -2,22 +2,32 @@ import { useEffect, useState } from "react";
 import {
   fetchRestaurantOrders,
   updateOrderStatus,
+  fetchRestaurants,
 } from "../../api";
 
 const REFRESH_MS = 3000;
 
 export default function Dashboard() {
-  const restaurantId = 1;
+  const [restaurantId, setRestaurantId] = useState(1);
+  const [restaurantOptions, setRestaurantOptions] = useState([]);
 
   const [orders, setOrders] = useState([]);
   const [restaurant, setRestaurant] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Load once, then refresh every few seconds so new orders show up
-  // without a manual reload.
+  // Load the restaurant names for the dropdown (same list the customer search uses)
+  useEffect(() => {
+    fetchRestaurants(43.4643, -80.5204)
+      .then(setRestaurantOptions)
+      .catch(() => setRestaurantOptions([]));
+  }, []);
+
+  // Load orders for the chosen restaurant, then refresh every few seconds
+  // so new orders show up without a manual reload.
   useEffect(() => {
     let cancelled = false;
+    setOrders([]);
 
     async function refresh() {
       try {
@@ -40,7 +50,7 @@ export default function Dashboard() {
       cancelled = true;
       clearInterval(timer);
     };
-  }, []);
+  }, [restaurantId]);
 
   function getNextStatus(status) {
     if (status === "Pending") return "Accepted";
@@ -84,6 +94,21 @@ export default function Dashboard() {
     <main style={{ maxWidth: 700, margin: "0 auto", padding: 16 }}>
       <h1>{restaurant?.name || "Restaurant"} Dashboard</h1>
 
+      <label htmlFor="restaurant">Restaurant</label>
+      <br />
+      <select
+        id="restaurant"
+        value={restaurantId}
+        onChange={(e) => setRestaurantId(Number(e.target.value))}
+        style={{ padding: 8, fontSize: 16, marginBottom: 16 }}
+      >
+        {restaurantOptions.map((r) => (
+          <option key={r.id} value={r.id}>
+            {r.name}
+          </option>
+        ))}
+      </select>
+
       {/* Shown above the orders instead of replacing the page, so a brief
           network error during a refresh doesn't hide the order list. */}
       {error && <p role="alert">{error}</p>}
@@ -113,12 +138,18 @@ export default function Dashboard() {
                 <strong>Total:</strong> ${order.total.toFixed(2)}
               </p>
 
+              {order.note && (
+                <p>
+                  <strong>Note:</strong> {order.note}
+                </p>
+              )}
+
               <h3>Items</h3>
 
               <ul>
                 {order.items.map((item) => (
                   <li key={item.item_id}>
-                    Item #{item.item_id} × {item.quantity}
+                    {item.name || `Item #${item.item_id}`} × {item.quantity}
                   </li>
                 ))}
               </ul>
@@ -129,9 +160,7 @@ export default function Dashboard() {
                 </button>
               )}
 
-              {!nextStatus && (
-                <p>Restaurant processing complete.</p>
-              )}
+              {!nextStatus && <p>Restaurant processing complete.</p>}
             </div>
           );
         })
