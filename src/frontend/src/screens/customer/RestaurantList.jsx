@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { fetchRestaurants, LOCATIONS } from "../../api";
+import { Alert, Empty, Icon, toneClass } from "../../components/ui";
 
 export default function RestaurantList() {
   const [locationIndex, setLocationIndex] = useState("");
@@ -29,57 +30,89 @@ export default function RestaurantList() {
     }
   }
 
-  return (
-    <main style={{ maxWidth: 600, margin: "0 auto", padding: 16 }}>
-      <h1>Find Restaurants</h1>
+  const locationLabel = locationIndex !== "" ? LOCATIONS[locationIndex].label : "";
 
-      <form onSubmit={handleSearch}>
-        <label htmlFor="location">Delivery Location</label>
-        <br />
-        <select
-          id="location"
-          value={locationIndex}
-          onChange={(e) => setLocationIndex(e.target.value)}
-          style={{ width: "70%", padding: 8, fontSize: 16 }}
-        >
-          <option value="">Choose a location</option>
-          {LOCATIONS.map((l, i) => (
-            <option key={l.label} value={i}>{l.label}</option>
-          ))}
-        </select>
-        <button type="submit" style={{ padding: 8, fontSize: 16, marginLeft: 8 }}>
-          Search
-        </button>
+  return (
+    <main className="page">
+      <div className="page-head">
+        <div>
+          <h1>Where are we delivering?</h1>
+          <p className="lede">
+            Choose your area and we'll show every open restaurant within 35 km.
+          </p>
+        </div>
+      </div>
+
+      <form onSubmit={handleSearch} className="panel search-panel">
+        <div className="form-row">
+          <div className="field">
+            <label htmlFor="location">Delivery location</label>
+            <select
+              id="location"
+              className="select"
+              value={locationIndex}
+              onChange={(e) => setLocationIndex(e.target.value)}
+            >
+              <option value="">Choose a location</option>
+              {LOCATIONS.map((l, i) => (
+                <option key={l.label} value={i}>{l.label}</option>
+              ))}
+            </select>
+          </div>
+          <button type="submit" className="btn btn-primary btn-lg" disabled={loading}>
+            <Icon name="search" size={18} stroke={2.6} />
+            {loading ? "Searching..." : "Show restaurants"}
+          </button>
+        </div>
       </form>
 
-      {error && <p role="alert">{error}</p>}
-      {loading && <p>Searching for restaurants within 35 km...</p>}
+      {error && <Alert>{error}</Alert>}
+
+      {loading && <p className="loading" role="status"><span className="spinner" aria-hidden="true" /> Searching for restaurants within 35 km...</p>}
 
       {!loading && searched && results.length === 0 && !error && (
-        <p>No restaurants deliver to your location.</p>
+        <div style={{ marginTop: 30 }}>
+          <Empty icon="pin" title="Nobody delivers here yet">
+            No open restaurant is within 35 km of {locationLabel || "this location"}. Try another area.
+          </Empty>
+        </div>
       )}
 
-      <ul style={{ listStyle: "none", padding: 0 }}>
-        {results.map((r) => (
-          <li
-            key={r.id}
-            style={{
-              border: "1px solid #888",
-              borderRadius: 8,
-              padding: 12,
-              marginTop: 12,
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            <div>
-              <strong>{r.name}</strong>
-            </div>
-            <Link to={`/customer/restaurant/${r.id}`}>View Menu</Link>
-          </li>
-        ))}
-      </ul>
+      {!loading && results.length > 0 && (
+        <>
+          <div className="section-title">
+            <h2>Open near {locationLabel}</h2>
+            <span className="count">{results.length}</span>
+          </div>
+          <ul className="grid list-reset">
+            {results.map((r) => (
+              <li key={r.id} style={{ display: "flex" }}>
+                <Link
+                  to={`/customer/restaurant/${r.id}`}
+                  className={`shop ${toneClass(r.id)}`}
+                  style={{ flex: 1 }}
+                >
+                  <div className="shop-front">
+                    <div className="awning" aria-hidden="true" />
+                    <div className="shop-sign">{r.name}</div>
+                  </div>
+                  <div className="shop-body">
+                    <div className="shop-facts">
+                      <span className="chip chip-open">
+                        <Icon name="clock" size={14} stroke={2.6} /> Open now
+                      </span>
+                      <span className="chip">
+                        <Icon name="pin" size={14} stroke={2.6} /> Delivers to {locationLabel}
+                      </span>
+                    </div>
+                    <span className="go">See the menu</span>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </main>
   );
 }
