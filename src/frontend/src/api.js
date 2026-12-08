@@ -4,6 +4,17 @@ export const LOCATIONS = [
     { label: "Toronto (out of range)", lat: 43.6532, lon: -79.3832 },
   ];
   
+  export async function login(email, password) {
+    const res = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Sign-in failed. Please try again.");
+    return data;
+  }
+
   export async function fetchRestaurants(lat, lon) {
     const res = await fetch(`/api/restaurants?lat=${lat}&lon=${lon}`);
     const data = await res.json();
@@ -153,3 +164,27 @@ export const updateSchedule = (id, action) =>
 
 export const runScheduledOrders = () =>
   scheduleRequest("/api/schedules/run-demo", { method: "POST" });
+// ---------- Complaints (ADM-1) ----------
+
+export const fetchComplaintCategories = () => scheduleRequest("/api/complaints/categories");
+
+export const createComplaint = (payload) =>
+  scheduleRequest("/api/complaints", {
+    method: "POST",
+    headers: JSON_HEADERS,
+    body: JSON.stringify(payload),
+  });
+
+export const fetchMyComplaints = (customerId) =>
+  scheduleRequest(`/api/complaints?customer_id=${customerId}`);
+
+export const fetchAllComplaints = () => scheduleRequest("/api/complaints");
+
+export const fetchComplaintSummary = () => scheduleRequest("/api/complaints/summary");
+
+export const updateComplaint = (id, action, note = "") =>
+  scheduleRequest(`/api/complaints/${id}`, {
+    method: "PATCH",
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ action, note }),
+  });

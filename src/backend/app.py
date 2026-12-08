@@ -3,12 +3,16 @@ from distance_utils import calculate_dist
 from flask import Flask, jsonify, request
 from api_routes import order_bp
 from schedule_routes import schedule_bp
+from auth_routes import auth_bp
+from complaint_routes import complaint_bp
 from restaurants import get_restaurants as get_all_restaurants
 
 
 app = Flask(__name__)
 app.register_blueprint(order_bp)
 app.register_blueprint(schedule_bp)
+app.register_blueprint(auth_bp)
+app.register_blueprint(complaint_bp)
 #temp restaurants for testing
 
 # Home endpoint
