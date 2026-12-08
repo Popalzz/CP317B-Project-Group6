@@ -2,26 +2,22 @@ import { useEffect, useState } from "react";
 import {
   fetchRestaurantOrders,
   updateOrderStatus,
-  fetchRestaurants,
 } from "../../api";
+import { useAuth } from "../../auth.jsx";
+import { Alert, Empty, Icon, Loading, StatusBadge, money } from "../../components/ui";
 
 const REFRESH_MS = 3000;
 
 export default function Dashboard() {
-  const [restaurantId, setRestaurantId] = useState(1);
-  const [restaurantOptions, setRestaurantOptions] = useState([]);
+  // Restaurant accounts are tied to one restaurant, so the dashboard always
+  // shows the signed-in owner's own orders.
+  const { user } = useAuth();
+  const restaurantId = user.restaurant_id;
 
   const [orders, setOrders] = useState([]);
   const [restaurant, setRestaurant] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
-  // Load the restaurant names for the dropdown (same list the customer search uses)
-  useEffect(() => {
-    fetchRestaurants(43.4643, -80.5204)
-      .then(setRestaurantOptions)
-      .catch(() => setRestaurantOptions([]));
-  }, []);
 
   // Load orders for the chosen restaurant, then refresh every few seconds
   // so new orders show up without a manual reload.
@@ -87,83 +83,99 @@ export default function Dashboard() {
   }
 
   if (loading) {
-    return <p>Loading restaurant orders...</p>;
+    return (
+      <main className="page">
+        <Loading>Loading restaurant orders...</Loading>
+      </main>
+    );
   }
 
-  return (
-    <main style={{ maxWidth: 700, margin: "0 auto", padding: 16 }}>
-      <h1>{restaurant?.name || "Restaurant"} Dashboard</h1>
+  const countOf = (status) => orders.filter((o) => o.status === status).length;
+  const stats = [
+    { label: "New", value: countOf("Pending") },
+    { label: "Accepted", value: countOf("Accepted") },
+    { label: "Cooking", value: countOf("Preparing") },
+    { label: "Ready for pickup", value: countOf("Ready") },
+  ];
 
-      <label htmlFor="restaurant">Restaurant</label>
-      <br />
-      <select
-        id="restaurant"
-        value={restaurantId}
-        onChange={(e) => setRestaurantId(Number(e.target.value))}
-        style={{ padding: 8, fontSize: 16, marginBottom: 16 }}
-      >
-        {restaurantOptions.map((r) => (
-          <option key={r.id} value={r.id}>
-            {r.name}
-          </option>
+  return (
+    <main className="page">
+      <div className="page-head">
+        <h1>{restaurant?.name || "Restaurant"} kitchen</h1>
+        <div className="head-actions">
+          <span className="live">Live</span>
+        </div>
+      </div>
+
+      <div className="counter" role="group" aria-label="Order counts">
+        {stats.map((s) => (
+          <div key={s.label}>
+            <div className="n">{s.value}</div>
+            <div className="l">{s.label}</div>
+          </div>
         ))}
-      </select>
+      </div>
 
       {/* Shown above the orders instead of replacing the page, so a brief
           network error during a refresh doesn't hide the order list. */}
-      {error && <p role="alert">{error}</p>}
+      {error && <Alert>{error}</Alert>}
+
+      <div className="section-title">
+        <h2>Tickets</h2>
+        <span className="count">{orders.length}</span>
+      </div>
 
       {orders.length === 0 ? (
-        <p>No orders yet.</p>
+        <Empty icon="receipt" title="No orders yet">
+          New orders print here as soon as a customer places them.
+        </Empty>
       ) : (
-        orders.map((order) => {
-          const nextStatus = getNextStatus(order.status);
+        <div className="grid">
+          {orders.map((order) => {
+            const nextStatus = getNextStatus(order.status);
 
-          return (
-            <div
-              key={order.order_id}
-              style={{
-                border: "1px solid #ccc",
-                padding: 16,
-                marginBottom: 16,
-              }}
-            >
-              <h2>Order #{order.order_id}</h2>
+            return (
+              <article key={order.order_id} className="ticket" data-status={order.status}>
+                <div className="ticket-head">
+                  <h3 className="ticket-no">#{order.order_id}</h3>
+                  <StatusBadge status={order.status} />
+                </div>
 
-              <p>
-                <strong>Status:</strong> {order.status}
-              </p>
+                <ul className="list-reset lines">
+                  {order.items.map((item) => (
+                    <li key={item.item_id}>
+                      <span>
+                        <span className="q">{item.quantity}×</span>
+                        {item.name || `Item #${item.item_id}`}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
 
-              <p>
-                <strong>Total:</strong> ${order.total.toFixed(2)}
-              </p>
+                {order.note && (
+                  <p className="note">
+                    <strong>Note:</strong> {order.note}
+                  </p>
+                )}
 
-              {order.note && (
-                <p>
-                  <strong>Note:</strong> {order.note}
-                </p>
-              )}
-
-              <h3>Items</h3>
-
-              <ul>
-                {order.items.map((item) => (
-                  <li key={item.item_id}>
-                    {item.name || `Item #${item.item_id}`} × {item.quantity}
-                  </li>
-                ))}
-              </ul>
-
-              {nextStatus && (
-                <button onClick={() => handleStatusUpdate(order)}>
-                  Move to {nextStatus}
-                </button>
-              )}
-
-              {!nextStatus && <p>Restaurant processing complete.</p>}
-            </div>
-          );
-        })
+                <div className="ticket-foot">
+                  <span className="price">{money(order.total)}</span>
+                  <span className="push">
+                    {nextStatus ? (
+                      <button className="btn btn-primary" onClick={() => handleStatusUpdate(order)}>
+                        Move to {nextStatus}
+                      </button>
+                    ) : (
+                      <span className="done-text">
+                        <Icon name="check" size={16} stroke={3} /> Handed to delivery
+                      </span>
+                    )}
+                  </span>
+                </div>
+              </article>
+            );
+          })}
+        </div>
       )}
     </main>
   );

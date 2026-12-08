@@ -6,9 +6,9 @@ import {
   fetchOrder,
   updateOrderStatus,
 } from "../../api";
+import { useAuth } from "../../auth.jsx";
+import { Alert, Empty, Icon, Loading, StatusBadge } from "../../components/ui";
 
-// There is no driver login yet. The backend only needs a positive integer.
-const DRIVER_ID = 1;
 const STORAGE_KEY = "driver-accepted-order-ids";
 const REFRESH_MS = 5000;
 
@@ -47,6 +47,7 @@ function directionsUrl(location) {
 }
 
 export default function Driver() {
+  const { user } = useAuth();
   const [available, setAvailable] = useState([]);
   const [myOrders, setMyOrders] = useState([]);
   const [menus, setMenus] = useState({});
@@ -114,7 +115,7 @@ export default function Driver() {
     setError("");
 
     try {
-      const updated = await acceptDelivery(order.order_id, DRIVER_ID);
+      const updated = await acceptDelivery(order.order_id, user.id);
 
       setMyOrders((current) => [...current, updated]);
       saveAcceptedIds([...loadAcceptedIds(), updated.order_id]);
@@ -162,127 +163,182 @@ export default function Driver() {
     );
   }
 
-  function itemLabel(order, item) {
+  function itemName(order, item) {
     const menuItem = menus[order.restaurant_id]?.items?.find(
       (i) => i.id === item.item_id
     );
-    return `${menuItem?.name || `Item #${item.item_id}`} × ${item.quantity}`;
+    return menuItem?.name || `Item #${item.item_id}`;
+  }
+
+  function itemList(order) {
+    return (
+      <ul className="list-reset lines">
+        {order.items.map((item) => (
+          <li key={item.item_id}>
+            <span>
+              <span className="q">{item.quantity}×</span>
+              {itemName(order, item)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    );
   }
 
   const visibleAvailable = available.filter(
     (order) => !declinedIds.includes(order.order_id)
   );
 
-  const cardStyle = {
-    border: "1px solid #ccc",
-    padding: 16,
-    marginBottom: 16,
-  };
+  const activeCount = myOrders.filter((o) => o.status !== "Delivered").length;
+  const doneCount = myOrders.length - activeCount;
 
   if (loading) {
-    return <p>Loading deliveries...</p>;
+    return (
+      <main className="page">
+        <Loading>Loading deliveries...</Loading>
+      </main>
+    );
   }
 
   return (
-    <main style={{ maxWidth: 700, margin: "0 auto", padding: 16 }}>
-      <h1>Driver Dashboard</h1>
+    <main className="page">
+      <div className="page-head">
+        <h1>Driver shift</h1>
+        <span className="live">Live</span>
+      </div>
 
-      {error && <p role="alert">{error}</p>}
+      <div className="counter" role="group" aria-label="Delivery counts">
+        <div>
+          <div className="n">{visibleAvailable.length}</div>
+          <div className="l">Ready for pickup</div>
+        </div>
+        <div>
+          <div className="n">{activeCount}</div>
+          <div className="l">With you now</div>
+        </div>
+        <div>
+          <div className="n">{doneCount}</div>
+          <div className="l">Delivered</div>
+        </div>
+      </div>
 
-      <h2>Available deliveries</h2>
+      {error && <Alert>{error}</Alert>}
+
+      <div className="section-title">
+        <h2>Ready for pickup</h2>
+        <span className="count">{visibleAvailable.length}</span>
+      </div>
 
       {visibleAvailable.length === 0 ? (
-        <p>No deliveries are ready for pickup right now.</p>
+        <Empty icon="box" title="Nothing to pick up yet">
+          Orders show up here when a kitchen marks them ready. This list checks every few seconds.
+        </Empty>
       ) : (
-        visibleAvailable.map((order) => (
-          <div key={order.order_id} style={cardStyle}>
-            <h3>Order #{order.order_id}</h3>
+        <div className="grid">
+          {visibleAvailable.map((order) => (
+            <article key={order.order_id} className="ticket" data-status={order.status}>
+              <div className="ticket-head">
+                <h3 className="ticket-no">#{order.order_id}</h3>
+                <StatusBadge status={order.status} />
+              </div>
 
-            <p>
-              <strong>Pickup:</strong> {restaurantName(order)}
-            </p>
+              <div className="ticket-meta">
+                <span>
+                  <Icon name="store" size={16} /> <strong>{restaurantName(order)}</strong>
+                </span>
+                {order.delivery_distance_km != null && (
+                  <span>
+                    <Icon name="nav" size={16} /> {order.delivery_distance_km} km to the customer
+                  </span>
+                )}
+              </div>
 
-            {order.delivery_distance_km != null && (
-              <p>
-                <strong>Distance to customer:</strong>{" "}
-                {order.delivery_distance_km} km
-              </p>
-            )}
+              {itemList(order)}
 
-            <ul>
-              {order.items.map((item) => (
-                <li key={item.item_id}>{itemLabel(order, item)}</li>
-              ))}
-            </ul>
-
-            {/* The customer's address is deliberately not shown until the
-                driver accepts (NFR-2, DRV-1 criterion 3). */}
-            <button
-              onClick={() => handleAccept(order)}
-              disabled={busyId === order.order_id}
-            >
-              Accept
-            </button>{" "}
-            <button
-              onClick={() => handleDecline(order)}
-              disabled={busyId === order.order_id}
-            >
-              Decline
-            </button>
-          </div>
-        ))
-      )}
-
-      <h2>My deliveries</h2>
-
-      {myOrders.length === 0 ? (
-        <p>You have not accepted any deliveries.</p>
-      ) : (
-        myOrders.map((order) => {
-          const nextStatus = getNextStatus(order.status);
-          const url = directionsUrl(order.delivery_location);
-
-          return (
-            <div key={order.order_id} style={cardStyle}>
-              <h3>Order #{order.order_id}</h3>
-
-              <p>
-                <strong>Pickup:</strong> {restaurantName(order)}
+              {/* The customer's address is deliberately not shown until the
+                  driver accepts (NFR-2, DRV-1 criterion 3). */}
+              <p className="privacy-note">
+                <Icon name="lock" size={14} /> You'll see the drop-off address once you accept.
               </p>
 
-              <p>
-                <strong>Status:</strong> {order.status}
-              </p>
-
-              <ul>
-                {order.items.map((item) => (
-                  <li key={item.item_id}>{itemLabel(order, item)}</li>
-                ))}
-              </ul>
-
-              {url ? (
-                <p>
-                  <a href={url} target="_blank" rel="noopener noreferrer">
-                    Open directions to customer
-                  </a>
-                </p>
-              ) : (
-                <p>Directions are unavailable for this order.</p>
-              )}
-
-              {nextStatus ? (
+              <div className="ticket-foot">
                 <button
-                  onClick={() => handleStatusUpdate(order)}
+                  className="btn btn-primary"
+                  onClick={() => handleAccept(order)}
                   disabled={busyId === order.order_id}
                 >
-                  Mark as {nextStatus}
+                  Accept
                 </button>
-              ) : (
-                <p>Delivery complete.</p>
-              )}
-            </div>
-          );
-        })
+                <button
+                  className="btn btn-ghost"
+                  onClick={() => handleDecline(order)}
+                  disabled={busyId === order.order_id}
+                >
+                  Decline
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+
+      <div className="section-title">
+        <h2>My deliveries</h2>
+        <span className="count">{myOrders.length}</span>
+      </div>
+
+      {myOrders.length === 0 ? (
+        <Empty icon="bike" title="No deliveries yet">
+          Accept an order above and it will move here.
+        </Empty>
+      ) : (
+        <div className="grid">
+          {myOrders.map((order) => {
+            const nextStatus = getNextStatus(order.status);
+            const url = directionsUrl(order.delivery_location);
+
+            return (
+              <article key={order.order_id} className="ticket" data-status={order.status}>
+                <div className="ticket-head">
+                  <h3 className="ticket-no">#{order.order_id}</h3>
+                  <StatusBadge status={order.status} />
+                </div>
+
+                <div className="ticket-meta">
+                  <span>
+                    <Icon name="store" size={16} /> Pick up from <strong>{restaurantName(order)}</strong>
+                  </span>
+                </div>
+
+                {itemList(order)}
+
+                <div className="ticket-foot">
+                  {url ? (
+                    <a href={url} target="_blank" rel="noopener noreferrer" className="btn">
+                      <Icon name="nav" size={16} stroke={2.6} /> Directions
+                    </a>
+                  ) : (
+                    <span className="muted small">Directions are unavailable for this order.</span>
+                  )}
+
+                  {nextStatus ? (
+                    <button
+                      className="btn btn-primary push"
+                      onClick={() => handleStatusUpdate(order)}
+                      disabled={busyId === order.order_id}
+                    >
+                      Mark as {nextStatus}
+                    </button>
+                  ) : (
+                    <span className="done-text push">
+                      <Icon name="check" size={16} stroke={3} /> Delivered
+                    </span>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
       )}
     </main>
   );

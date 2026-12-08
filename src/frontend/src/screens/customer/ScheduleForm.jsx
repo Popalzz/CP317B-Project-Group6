@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { WEEKDAYS, fetchScheduleSlots, createSchedule } from "../../api";
+import { Alert, Icon } from "../../components/ui";
 
 export default function ScheduleForm({
   restaurantId,
@@ -61,56 +62,70 @@ export default function ScheduleForm({
   }
 
   return (
-    <section style={{ marginTop: 24, borderTop: "1px solid #888", paddingTop: 16 }}>
-      <h2>Repeat this order every week</h2>
+    <section className="schedule-box">
+      <h3>
+        <Icon name="repeat" size={18} stroke={2.6} /> Get this every week
+      </h3>
+      <p className="muted small">We'll place this same order on your chosen day, every week.</p>
 
-      <label htmlFor="weekday">Day</label>
-      <br />
-      <select
-        id="weekday"
-        value={weekday}
-        onChange={(e) => {
-          setWeekday(e.target.value);
-          setWindowChoice("");
-        }}
-        style={{ padding: 8, fontSize: 16 }}
-      >
-        {WEEKDAYS.map((d, i) => (
-          <option key={d} value={i}>
-            {d}
-          </option>
-        ))}
-      </select>
+      <div className="stack">
+        <div className="field">
+          <label htmlFor="weekday">Day</label>
+          <select
+            id="weekday"
+            className="select"
+            value={weekday}
+            onChange={(e) => {
+              setWeekday(e.target.value);
+              setWindowChoice("");
+            }}
+          >
+            {WEEKDAYS.map((d, i) => (
+              <option key={d} value={i}>
+                {d}
+              </option>
+            ))}
+          </select>
+        </div>
 
-      <br />
-      <label htmlFor="window">Delivery window</label>
-      <br />
-      <select
-        id="window"
-        value={windowChoice}
-        onChange={(e) => setWindowChoice(e.target.value)}
-        style={{ padding: 8, fontSize: 16 }}
-      >
-        <option value="">Choose a window</option>
-        {slots.map((s) => (
-          <option key={s.window} value={s.window} disabled={s.spots_left <= 0}>
-            {s.window} {s.spots_left <= 0 ? "(full)" : `(${s.spots_left} left)`}
-          </option>
-        ))}
-      </select>
+        <div className="field">
+          <label htmlFor="window">Delivery window</label>
+          <select
+            id="window"
+            className="select"
+            value={windowChoice}
+            onChange={(e) => setWindowChoice(e.target.value)}
+          >
+            <option value="">Choose a window</option>
+            {slots.map((s) => (
+              <option key={s.window} value={s.window} disabled={s.spots_left <= 0}>
+                {s.window} {s.spots_left <= 0 ? "(full)" : `(${s.spots_left} left)`}
+              </option>
+            ))}
+          </select>
+        </div>
 
-      <p>
-        Payment: saved card Visa •••• 4242 (demo, no real card is stored). Charged per delivery.
-      </p>
+        <div className="pay-chip">
+          <Icon name="card" size={18} />
+          <span>
+            Saved card Visa •••• 4242 (demo, no real card is stored). Charged per delivery.
+          </span>
+        </div>
+      </div>
 
-      {error && <p role="alert">{error}</p>}
+      {error && <Alert>{error}</Alert>}
       {message && (
-        <p role="status">
+        <Alert kind="success">
           {message} <Link to="/customer/schedules">View my weekly orders</Link>
-        </p>
+        </Alert>
       )}
 
-      <button onClick={handleSchedule} disabled={saving} style={{ padding: 10, fontSize: 16 }}>
+      <button
+        className="btn btn-dark btn-block"
+        onClick={handleSchedule}
+        disabled={saving}
+        style={{ marginTop: 14 }}
+      >
         {saving ? "Scheduling..." : "Schedule weekly order"}
       </button>
     </section>
