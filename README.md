@@ -49,10 +49,10 @@ button for each one that fills in the email and password.
 
 | Role       | Name           | Email             | Password      | Opens                                                    |
 |------------|----------------|-------------------|---------------|----------------------------------------------------------|
-| Customer   | Urvin Agary    | (update)          | (update)      | Restaurants, My orders, My weekly orders, My complaints  |
+| Customer   | Urvin Agary    | (urvin@mukmuk.ca)          | (customer123)      | Restaurants, My orders, My weekly orders  My complaints  |
 | Restaurant | Pizza Palace   | pizza@mukmuk.ca   | restaurant123 | Kitchen, Menu, Complaints                                |
 | Restaurant | Burger Fact    | burger@mukmuk.ca  | restaurant123 | Kitchen, Menu, Complaints                                |
-| Driver     | Emir Sed       | (update)          | (update)      | Deliveries                                               |
+| Driver     | Emir Sed       | (emir@mukmuk.ca)          | (driver123)      | Deliveries                                               |
 | Admin      | Group 6 Admin  | admin@mukmuk.ca   | admin123      | Complaints review                                        |
 
 Each browser tab keeps its own sign-in, so you can be the customer in one tab
