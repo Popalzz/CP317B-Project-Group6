@@ -1161,6 +1161,114 @@ a { color: var(--soda); font-weight: 500; text-underline-offset: 3px; }
   color: var(--soda);
 }
 
+/* ---------- My orders (ORD-3) ---------- */
+
+.stepper[hidden] { display: none; }
+
+.saved-total {
+  display: grid;
+  justify-items: center;
+  padding: 10px 18px;
+  border: var(--line);
+  border-radius: 16px;
+  background: var(--scallion);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.88rem;
+  box-shadow: var(--pop-sm);
+  transform: rotate(-2deg);
+}
+.saved-total .n { font-family: var(--display); font-weight: 400; font-size: 1.6rem; line-height: 1.1; }
+
+.section-empty { padding: 4px 0 6px; }
+
+.my-order {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px;
+  border-left: 10px solid var(--tone);
+}
+.my-order[data-status="Cancelled"] { box-shadow: none; border-left-color: var(--stone); opacity: 0.8; }
+.my-order-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.my-order-title { font-family: var(--display); font-weight: 400; font-size: 1.3rem; }
+.my-order .booked-for { margin: 0; }
+.my-order-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 2px dotted var(--stone);
+}
+.my-order-foot .price { font-size: 1.1rem; margin-right: 10px; }
+.price.struck { text-decoration: line-through; color: var(--nori-2); }
+.saved-chip {
+  display: inline-block;
+  padding: 1px 9px;
+  border-radius: 999px;
+  border: 2px solid var(--nori);
+  background: var(--scallion-soft);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.track-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--nori);
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+
+.cancel-booking .confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 2px solid var(--nori);
+  border-radius: 12px;
+  background: var(--chili-soft);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+/* ---------- Sold out (MENU-2) ---------- */
+
+.menu-row.sold-out h3,
+.menu-row.sold-out .price { color: var(--nori-2); }
+.menu-row.sold-out h3 { text-decoration: line-through; text-decoration-thickness: 2px; }
+.chip-soldout { background: var(--stone); font-size: 0.78rem; }
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  padding: 4px 14px 4px 4px;
+  border: var(--line);
+  border-radius: 999px;
+  background: var(--stone);
+  color: var(--nori);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  min-width: 132px;
+}
+.switch .knob {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 2px solid var(--nori);
+  transition: transform 140ms ease;
+}
+.switch.on { background: var(--scallion); color: #fff; flex-direction: row-reverse; padding: 4px 4px 4px 14px; }
+.switch:disabled { opacity: 0.6; cursor: wait; }
+
 /* ---------- Complaints (customer) ---------- */
 
 .report-link { justify-self: start; margin-top: 4px; }

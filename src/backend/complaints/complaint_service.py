@@ -107,6 +107,17 @@ def list_complaints(customer_id=None, status=None):
     return sorted(result, key=lambda c: c["complaint_id"], reverse=True)
 
 
+def for_restaurant(restaurant_id):
+    """Complaints about one restaurant, as the restaurant sees them: newest
+    first and without the customer's name or id (privacy, Milestone 2)."""
+    hidden = {"customer_id", "customer_name"}
+    return [
+        {k: v for k, v in c.items() if k not in hidden}
+        for c in list_complaints()
+        if c["restaurant_id"] == restaurant_id
+    ]
+
+
 def summary_by_restaurant():
     """Complaint counts per restaurant, most complained-about first."""
     rows = {}

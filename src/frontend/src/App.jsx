@@ -8,8 +8,10 @@ import MenuManagement from "./screens/restaurant/MenuManagement";
 import Driver from "./screens/driver/Driver";
 import Schedules from "./screens/customer/Schedules";
 import ReportProblem from "./screens/customer/ReportProblem";
+import MyOrders from "./screens/customer/MyOrders";
 import MyComplaints from "./screens/customer/MyComplaints";
 import AdminComplaints from "./screens/admin/AdminComplaints";
+import RestaurantComplaints from "./screens/restaurant/RestaurantComplaints";
 import { Icon, Logo } from "./components/ui";
 import { HOME_FOR_ROLE, RequireRole, useAuth } from "./auth.jsx";
 
@@ -17,12 +19,14 @@ import { HOME_FOR_ROLE, RequireRole, useAuth } from "./auth.jsx";
 const NAV = {
   customer: [
     { to: "/customer", label: "Restaurants", icon: "bag", end: true },
+    { to: "/customer/orders", label: "My orders", icon: "receipt" },
     { to: "/customer/schedules", label: "My weekly orders", icon: "calendar" },
     { to: "/customer/complaints", label: "My complaints", icon: "flag" },
   ],
   restaurant: [
     { to: "/restaurant", label: "Kitchen", icon: "store", end: true },
     { to: "/restaurant/menu", label: "Menu", icon: "receipt" },
+    { to: "/restaurant/complaints", label: "Complaints", icon: "flag" },
   ],
   driver: [{ to: "/driver", label: "Deliveries", icon: "bike", end: true }],
   admin: [{ to: "/admin", label: "Complaints", icon: "shield", end: true }],
@@ -78,8 +82,10 @@ export default function App() {
         <Route path="/customer/schedules" element={guard("customer", <Schedules />)} />
         <Route path="/customer/order/:orderId/report" element={guard("customer", <ReportProblem />)} />
         <Route path="/customer/complaints" element={guard("customer", <MyComplaints />)} />
+        <Route path="/customer/orders" element={guard("customer", <MyOrders />)} />
         <Route path="/restaurant" element={guard("restaurant", <Dashboard />)} />
         <Route path="/restaurant/menu" element={guard("restaurant", <MenuManagement />)} />
+        <Route path="/restaurant/complaints" element={guard("restaurant", <RestaurantComplaints />)} />
         <Route path="/driver" element={guard("driver", <Driver />)} />
         <Route path="/admin" element={guard("admin", <AdminComplaints />)} />
         <Route path="*" element={<Navigate to={home} replace />} />
