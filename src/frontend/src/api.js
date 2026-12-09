@@ -188,3 +188,11 @@ export const updateComplaint = (id, action, note = "") =>
     headers: JSON_HEADERS,
     body: JSON.stringify({ action, note }),
   });
+
+// ---------- Schedule-ahead orders (ORD-2) ----------
+
+export const fetchScheduleAheadOptions = (restaurantId) =>
+  scheduleRequest(`/api/restaurants/${restaurantId}/schedule-ahead`);
+
+export const releaseScheduledOrder = (orderId) =>
+  scheduleRequest(`/api/orders/${orderId}/release`, { method: "POST" });

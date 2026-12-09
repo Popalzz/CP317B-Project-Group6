@@ -64,6 +64,7 @@ const STATUS_STYLE = {
   active: { cls: "badge-active", icon: "repeat", label: "Active" },
   paused: { cls: "badge-paused", icon: "pause", label: "Paused" },
   cancelled: { cls: "badge-cancelled", icon: "x", label: "Cancelled" },
+  Scheduled: { cls: "badge-scheduled", icon: "calendar" },
   // Complaint statuses
   Open: { cls: "badge-open", icon: "alert" },
   "In review": { cls: "badge-review", icon: "search" },
@@ -166,4 +167,15 @@ export function formatWhen(iso) {
     hour: "numeric",
     minute: "2-digit",
   });
+}
+
+// "Fri, Dec 12" from "2026-12-12". Noon avoids the date shifting across time zones.
+export function formatDay(iso, options = { weekday: "short", month: "short", day: "numeric" }) {
+  if (!iso) return "";
+  return new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, options);
+}
+
+// "6:00-6:30 PM" -> "6:00–6:30 PM" for display
+export function prettyWindow(window = "") {
+  return window.replace("-", "–");
 }

@@ -2,7 +2,7 @@
 from datetime import date, timedelta
 from orders.order_service import create_order, validate_order
 
-WINDOWS = ["5:00-5:30 PM", "5:30-6:00 PM", "6:00-6:30 PM", "6:30-7:00 PM"]
+from orders.delivery_windows import WINDOWS
 CAPACITY_PER_WINDOW = 2  # max schedules per restaurant, weekday and window
 
 schedules = {}
