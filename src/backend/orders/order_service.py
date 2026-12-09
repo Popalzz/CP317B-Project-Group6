@@ -3,6 +3,7 @@
 from distance_utils import calculate_dist
 from restaurants import get_restaurant_by_id
 from menus.menu_service import get_menu, get_menu_item
+from orders.advance_order_service import SCHEDULED, apply_discount
 
 orders = {
 
@@ -135,7 +136,8 @@ def validate_order(restaurant_id: int, items: list, delivery_location: dict):
 
 
 
-def create_order(customer_id, restaurant_id: int, items: list, delivery_location: dict):
+def create_order(customer_id, restaurant_id: int, items: list, delivery_location: dict,
+                 schedule: dict | None = None):
     """Create and persist a new order after validation.
 
     Suggested initial status: 'Accepted' or 'Pending' (team should choose one).
@@ -146,6 +148,11 @@ def create_order(customer_id, restaurant_id: int, items: list, delivery_location
     - Generate unique order ID.
     - Store only the payment outcome/reference if payment is mocked.
     - Persist order and return confirmation data.
+
+    schedule: an already-checked slot from advance_order_service.check_schedule
+    (date, window, days_ahead, discount_percent), or None for "as soon as
+    possible". Scheduled orders get the early-booking discount and start with
+    status "Scheduled".
     """
 
     valid = validate_order(restaurant_id, items, delivery_location)
@@ -163,14 +170,24 @@ def create_order(customer_id, restaurant_id: int, items: list, delivery_location
     else:
         new_ord_id = max(orders) + 1
 
+    subtotal = round(total, 2)
+    percent = schedule["discount_percent"] if schedule else 0
+    discount, total = apply_discount(subtotal, percent)
+
     new_order = {
         "order_id": new_ord_id,
         "customer_id": customer_id,
         "restaurant_id": restaurant_id,
         "items": items,
         "delivery_location": delivery_location,
+        "subtotal": subtotal,
+        "discount_percent": percent,
+        "discount": discount,
         "total": total,
-        "status": "Pending",
+        "scheduled_for": (
+            {"date": schedule["date"], "window": schedule["window"]} if schedule else None
+        ),
+        "status": SCHEDULED if schedule else "Pending",
         "driver_id": None,
         "delivery_status": "Unassigned"
     }

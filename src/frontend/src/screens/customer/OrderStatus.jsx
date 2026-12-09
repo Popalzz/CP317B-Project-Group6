@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { fetchOrder, fetchMenu, fetchOrderEta } from "../../api";
-import { Alert, Icon, Loading, StatusBadge, StatusIcon, money } from "../../components/ui";
+import { Alert, Icon, Loading, StatusBadge, StatusIcon, formatDay, money, prettyWindow } from "../../components/ui";
 
 const REFRESH_MS = 4000;
 
@@ -135,6 +135,8 @@ export default function OrderStatus() {
 
   const currentIndex = STAGES.indexOf(order.status);
   const delivered = order.status === "Delivered";
+  const scheduled = order.status === "Scheduled";
+  const slot = order.scheduled_for;
 
   function itemName(item) {
     const menuItem = menu?.items?.find((i) => i.id === item.item_id);
@@ -142,7 +144,8 @@ export default function OrderStatus() {
   }
 
   let headline = "Order sent to the restaurant";
-  if (delivered) headline = "Delivered. Enjoy!";
+  if (scheduled) headline = `Booked for ${formatDay(slot.date, { weekday: "long", month: "long", day: "numeric" })}`;
+  else if (delivered) headline = "Delivered. Enjoy!";
   else if (order.status === "On the way") headline = "On its way to you";
   else if (order.status === "Ready") headline = "Packed and waiting for a driver";
   else if (order.status === "Preparing") headline = "The kitchen is cooking";
@@ -173,14 +176,25 @@ export default function OrderStatus() {
             <div style={{ marginTop: 14 }}>
               <StatusBadge status={order.status} />
             </div>
-            {!delivered && eta && (
+            {scheduled && (
+              <p className="muted small" style={{ marginTop: 12 }}>
+                Delivered between {prettyWindow(slot.window)}. The restaurant starts cooking on the day.
+              </p>
+            )}
+            {!scheduled && !delivered && eta && (
               <p className="muted small" style={{ marginTop: 12 }}>
                 {eta.prep_minutes} min to prepare, {eta.travel_minutes} min on the road
               </p>
             )}
           </div>
 
-          {delivered ? (
+          {scheduled ? (
+            <div className="eta-sticker date" role="img" aria-label={`Scheduled for ${formatDay(slot.date)}`}>
+              <span className="about">{formatDay(slot.date, { weekday: "short" })}</span>
+              <span className="num">{formatDay(slot.date, { day: "numeric" })}</span>
+              <span className="unit">{formatDay(slot.date, { month: "short" })}</span>
+            </div>
+          ) : delivered ? (
             <div className="eta-sticker done" aria-hidden="true">
               <Icon name="check" size={64} stroke={3.2} />
             </div>
@@ -251,7 +265,20 @@ export default function OrderStatus() {
           <div className="fact">
             <div className="k">Total</div>
             <div className="v big">{money(order.total)}</div>
+            {order.discount > 0 && (
+              <p className="saved">
+                You saved {money(order.discount)} ({order.discount_percent}% off for booking ahead)
+              </p>
+            )}
           </div>
+          {slot && (
+            <div className="fact">
+              <div className="k">Delivery</div>
+              <div className="v">
+                {formatDay(slot.date)}, {prettyWindow(slot.window)}
+              </div>
+            </div>
+          )}
           <div className="fact">
             <div className="k">From</div>
             <div className="v">{restaurantName}</div>
