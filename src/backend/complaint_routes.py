@@ -5,6 +5,8 @@
   GET   /complaints?customer_id=1         -> that customer's complaints
   GET   /complaints?status=Open           -> admin list (all customers), optional status
   GET   /complaints/summary               -> counts per restaurant (admin)
+  GET   /restaurants/<id>/complaints      -> complaints about one restaurant,
+                                             without customer names (restaurant view)
   PATCH /complaints/<id>                  body {action, note}
         action: start_review | resolve | dismiss | reopen (resolve/dismiss need a note)
 """
@@ -57,3 +59,8 @@ def update(complaint_id):
     if err:
         return _error(err)
     return jsonify(complaint), 200
+
+
+@complaint_bp.route("/restaurants/<int:restaurant_id>/complaints", methods=["GET"])
+def restaurant_complaints(restaurant_id):
+    return jsonify(svc.for_restaurant(restaurant_id)), 200

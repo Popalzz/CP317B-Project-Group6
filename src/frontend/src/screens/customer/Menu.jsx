@@ -131,11 +131,15 @@ export default function Menu() {
             <h2 id="menu-heading">Menu</h2>
             <ul className="list-reset">
               {items.map((item) => (
-                <li key={item.id} className={`menu-row${cart[item.id] ? " in-bag" : ""}`}>
+                <li
+                  key={item.id}
+                  className={`menu-row${cart[item.id] ? " in-bag" : ""}${item.available ? "" : " sold-out"}`}
+                >
                   <div>
                     <div className="name-line">
                       <h3>{item.name}</h3>
                       <span className="price">{money(item.price)}</span>
+                      {!item.available && <span className="chip chip-soldout">Sold out</span>}
                     </div>
                     {item.description && <p className="desc">{item.description}</p>}
                   </div>
@@ -153,7 +157,8 @@ export default function Menu() {
                     <button
                       className="qty-add"
                       onClick={() => addItem(item.id)}
-                      aria-label={`Add one ${item.name}`}
+                      disabled={!item.available}
+                      aria-label={item.available ? `Add one ${item.name}` : `${item.name} is sold out`}
                     >
                       +
                     </button>

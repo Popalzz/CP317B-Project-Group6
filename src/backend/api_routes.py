@@ -10,6 +10,9 @@ Routes:
   POST  /orders/<id>/accept-delivery   assign a driver, body {"driver_id": <int>}
   GET   /restaurants/<id>/schedule-ahead  days, discounts and window spots for ordering ahead
   POST  /orders/<id>/release           demo: start a Scheduled order before its day
+  GET   /customers/<id>/orders         a customer's orders, newest first, with names
+  PATCH /restaurants/<id>/menu/<item>  mark a dish sold out or back on, body {"available": bool}
+  POST  /orders/<id>/cancel            cancel a Scheduled order, body {"customer_id": <int>}
 
 POST /orders body:
   {
@@ -27,13 +30,14 @@ Not implemented yet: GET /orders/<id>/eta (eta_service.py exists but isn't wired
 
 from flask import Blueprint, jsonify, request
 from orders.order_service import create_order, get_order, get_orders_for_restaurant, get_available_deliveries, accept_delivery
-from menus.menu_service import get_menu
+from menus.menu_service import get_menu, update_menu_item
 from restaurants import get_restaurant_by_id
 from orders.status_service import update_order_status
 from distance_utils import calculate_dist
 from orders.eta_service import get_order_eta
 from orders.order_service import orders
 from orders import advance_order_service as advance
+from orders import customer_orders_service as my_orders
 
 order_bp = Blueprint("orders", __name__)
 
@@ -145,7 +149,8 @@ def fetch_restaurant_orders(restaurant_id):
             "id": restaurant_id,
             "name": restaurant["name"]
         },
-        "orders": restaurant_orders
+        # Item names filled in so the kitchen sees "Cheese Pizza", not "Item #1"
+        "orders": [my_orders.with_names(o) for o in restaurant_orders]
     }), 200
 
 @order_bp.route("/deliveries/available", methods=["GET"])
@@ -225,3 +230,41 @@ def release_scheduled_order(order_id):
         return jsonify({"error": message}), status
 
     return jsonify(order), 200
+
+
+@order_bp.route("/customers/<int:customer_id>/orders", methods=["GET"])
+def fetch_customer_orders(customer_id):
+    advance.release_due_orders(orders)
+    return jsonify({"orders": my_orders.list_for_customer(orders, customer_id)}), 200
+
+
+@order_bp.route("/orders/<int:order_id>/cancel", methods=["POST"])
+def cancel_customer_order(order_id):
+    data = request.get_json(silent=True) or {}
+    order, err = my_orders.cancel_order(get_order(order_id), data.get("customer_id"))
+
+    if err:
+        message, status = err
+        return jsonify({"error": message}), status
+
+    return jsonify(order), 200
+
+
+@order_bp.route("/restaurants/<int:restaurant_id>/menu/<int:item_id>", methods=["PATCH"])
+def set_menu_item_availability(restaurant_id, item_id):
+    """MENU-2: the restaurant marks a dish sold out (or available again).
+    Customers see it greyed out, and create_order already refuses unavailable dishes."""
+    data = request.get_json(silent=True) or {}
+    available = data.get("available")
+
+    if not isinstance(available, bool):
+        return jsonify({"error": "available must be true or false"}), 400
+
+    if get_restaurant_by_id(restaurant_id) is None:
+        return jsonify({"error": "Restaurant not found"}), 404
+
+    item = update_menu_item(restaurant_id, item_id, {"available": available})
+    if item is None:
+        return jsonify({"error": "Menu item not found"}), 404
+
+    return jsonify({"id": item_id, **item}), 200

@@ -56,6 +56,7 @@ def _scheduled_orders(orders, restaurant_id, day, window):
         if o["restaurant_id"] == restaurant_id
         and (o.get("scheduled_for") or {}).get("date") == day
         and o["scheduled_for"]["window"] == window
+        and o["status"] != "Cancelled"  # a cancelled booking frees its spot
     ]
 
 

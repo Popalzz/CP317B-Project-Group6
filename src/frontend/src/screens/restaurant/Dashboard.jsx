@@ -111,7 +111,8 @@ export default function Dashboard() {
         `${b.scheduled_for.date} ${b.scheduled_for.window}`
       )
     );
-  const current = orders.filter((o) => o.status !== "Scheduled");
+  // Cancelled bookings never reached the kitchen, so they aren't shown at all
+  const current = orders.filter((o) => o.status !== "Scheduled" && o.status !== "Cancelled");
   const stats = [
     { label: "New", value: countOf("Pending") },
     { label: "Accepted", value: countOf("Accepted") },
