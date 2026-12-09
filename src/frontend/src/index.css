@@ -477,6 +477,7 @@ a { color: var(--soda); font-weight: 500; text-underline-offset: 3px; }
 .badge-active    { background: var(--scallion-soft); }
 .badge-paused    { background: var(--yolk); }
 .badge-cancelled { background: var(--stone); }
+.badge-scheduled { background: var(--soda-soft); }
 .badge-open      { background: var(--chili); color: #fff; }
 .badge-review    { background: var(--yolk); }
 .badge-resolved  { background: var(--scallion); color: #fff; }
@@ -967,6 +968,7 @@ a { color: var(--soda); font-weight: 500; text-underline-offset: 3px; }
   border-bottom: var(--line);
   border-radius: 5px 5px 0 0;
 }
+.ticket[data-status="Scheduled"] { --strip: repeating-linear-gradient(135deg, var(--soda-soft) 0 8px, #fff 8px 16px); border-style: dashed; }
 .ticket[data-status="Pending"] { --strip: var(--yolk); }
 .ticket[data-status="Accepted"] { --strip: var(--soda-soft); }
 .ticket[data-status="Preparing"] { --strip: var(--chili); }
@@ -1073,6 +1075,91 @@ a { color: var(--soda); font-weight: 500; text-underline-offset: 3px; }
 .plan-actions .push { margin-left: auto; }
 .plan.cancelled { box-shadow: none; opacity: 0.75; }
 .plan.cancelled .awning { filter: grayscale(1); }
+
+/* ---------- Schedule ahead (ORD-2) ---------- */
+
+.when {
+  margin-bottom: 14px;
+  padding: 14px 0 4px;
+  border-top: 2px dotted var(--stone);
+}
+.when-toggle { display: flex; flex-wrap: wrap; gap: 8px; }
+.when .choice { font-size: 0.9rem; padding: 7px 12px; }
+.save-hint { margin-top: 10px; font-size: 0.92rem; }
+.save-hint strong { background: var(--yolk); padding: 0 4px; border-radius: 4px; }
+
+.day-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  gap: 8px;
+}
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 8px 4px 7px;
+  border: 2px solid var(--nori);
+  border-radius: 12px;
+  background: var(--paper);
+  cursor: pointer;
+  line-height: 1.1;
+}
+.day:hover { background: var(--yolk-soft); }
+.day .dow { font-size: 0.8rem; font-weight: 700; }
+.day .dom { font-family: var(--display); font-size: 1.45rem; }
+.day .off {
+  margin-top: 3px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--stone);
+}
+.day .off.big { background: var(--scallion); color: #fff; }
+.day.picked { background: var(--yolk); box-shadow: 2px 2px 0 var(--nori); transform: translate(-1px, -1px); }
+.day:has(input:focus-visible) { outline: 3px solid var(--soda); outline-offset: 3px; }
+
+.receipt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  font-size: 0.95rem;
+}
+.receipt-row.saving { color: var(--scallion); font-weight: 700; }
+.receipt-row.saving .price { color: var(--scallion); }
+
+.eta-sticker.date { background: var(--soda-soft); }
+.saved {
+  margin-top: 4px;
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 8px;
+  border: 2px solid var(--nori);
+  background: var(--scallion-soft);
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+
+.booked-for {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 8px;
+  font-family: var(--display);
+  font-size: 1.15rem;
+  line-height: 1.2;
+}
+.booked-for span { font-family: var(--body); font-weight: 700; font-size: 0.95rem; color: var(--nori-2); }
+.booked-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--soda);
+}
 
 /* ---------- Complaints (customer) ---------- */
 

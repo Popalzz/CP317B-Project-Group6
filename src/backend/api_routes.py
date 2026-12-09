@@ -8,14 +8,19 @@ Routes:
   PATCH /orders/<id>/status            move an order to the next status
   GET   /deliveries/available          Ready orders with no driver (no customer address)
   POST  /orders/<id>/accept-delivery   assign a driver, body {"driver_id": <int>}
+  GET   /restaurants/<id>/schedule-ahead  days, discounts and window spots for ordering ahead
+  POST  /orders/<id>/release           demo: start a Scheduled order before its day
 
 POST /orders body:
   {
     "customer_id": 1,
     "restaurant_id": 2,
     "items": [{"item_id": 4, "quantity": 2}],
-    "delivery_location": {"latitude": 43.45, "longitude": -80.49}
+    "delivery_location": {"latitude": 43.45, "longitude": -80.49},
+    "scheduled_for": {"date": "2026-12-12", "window": "6:00-6:30 PM"}   (optional)
   }
+  With scheduled_for the order is booked ahead: the server applies the
+  early-booking discount and the order starts as "Scheduled".
 
 Not implemented yet: GET /orders/<id>/eta (eta_service.py exists but isn't wired in).
 """
@@ -27,6 +32,8 @@ from restaurants import get_restaurant_by_id
 from orders.status_service import update_order_status
 from distance_utils import calculate_dist
 from orders.eta_service import get_order_eta
+from orders.order_service import orders
+from orders import advance_order_service as advance
 
 order_bp = Blueprint("orders", __name__)
 
@@ -43,11 +50,19 @@ def place_order():
     items = data.get("items")
     delivery_location = data.get("delivery_location")
 
+    schedule = None
+    if data.get("scheduled_for") is not None:
+        schedule, err = advance.check_schedule(orders, restaurant_id, data["scheduled_for"])
+        if err:
+            message, status = err
+            return jsonify({"error": message}), status
+
     order = create_order(
         customer_id,
         restaurant_id,
         items,
-        delivery_location
+        delivery_location,
+        schedule
     )
 
     if order is None:
@@ -58,6 +73,7 @@ def place_order():
 
 @order_bp.route("/orders/<int:order_id>", methods=["GET"])
 def fetch_order(order_id):
+    advance.release_due_orders(orders)
     order = get_order(order_id)
 
     if order is None:
@@ -121,6 +137,7 @@ def fetch_restaurant_orders(restaurant_id):
     if restaurant is None:
         return jsonify({"error": "Restaurant not found"}), 404
 
+    advance.release_due_orders(orders)
     restaurant_orders = get_orders_for_restaurant(restaurant_id)
 
     return jsonify({
@@ -190,3 +207,21 @@ def fetch_order_eta(order_id):
         return jsonify({"error": "ETA not available"}), 404
 
     return jsonify(eta), 200
+
+@order_bp.route("/restaurants/<int:restaurant_id>/schedule-ahead", methods=["GET"])
+def fetch_schedule_ahead_options(restaurant_id):
+    if get_restaurant_by_id(restaurant_id) is None:
+        return jsonify({"error": "Restaurant not found"}), 404
+
+    return jsonify(advance.get_options(orders, restaurant_id)), 200
+
+
+@order_bp.route("/orders/<int:order_id>/release", methods=["POST"])
+def release_scheduled_order(order_id):
+    order, err = advance.release_now(get_order(order_id))
+
+    if err:
+        message, status = err
+        return jsonify({"error": message}), status
+
+    return jsonify(order), 200

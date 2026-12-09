@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { fetchMenu, createOrder } from "../../api";
 import ScheduleForm from "./ScheduleForm";
-import { Alert, Empty, Icon, Loading, money, toneClass } from "../../components/ui";
+import DeliveryTimePicker from "./DeliveryTimePicker";
+import { Alert, Empty, Icon, Loading, formatDay, money, toneClass } from "../../components/ui";
 
 import { useAuth } from "../../auth.jsx";
 
@@ -18,6 +19,9 @@ export default function Menu() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [cart, setCart] = useState({}); // { itemId: quantity }
+  const [slot, setSlot] = useState(null); // null = as soon as possible
+  const [placing, setPlacing] = useState(false);
+  const [orderError, setOrderError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -56,6 +60,10 @@ export default function Menu() {
 
   const cartItems = items.filter((i) => cart[i.id]);
   const total = cartItems.reduce((sum, i) => sum + i.price * cart[i.id], 0);
+  // Preview only: the server calculates the real discount when the order is placed
+  const discountPercent = slot?.discount_percent || 0;
+  const discount = Math.round(total * discountPercent) / 100;
+  const payable = total - discount;
 
   async function handlePlaceOrder() {
     const orderItems = cartItems.map((item) => ({
@@ -69,12 +77,22 @@ export default function Menu() {
       items: orderItems,
       delivery_location: DELIVERY_LOCATION,
     };
+    if (slot) {
+      if (!slot.window) {
+        setOrderError("Choose a delivery window.");
+        return;
+      }
+      orderData.scheduled_for = { date: slot.date, window: slot.window };
+    }
 
+    setPlacing(true);
+    setOrderError("");
     try {
       const order = await createOrder(orderData);
       navigate(`/customer/order/${order.order_id}`);
     } catch (err) {
-      setError(err.message || "Failed to place order.");
+      setOrderError(err.message || "Failed to place order.");
+      setPlacing(false);
     }
   }
 
@@ -167,12 +185,41 @@ export default function Menu() {
                       </li>
                     ))}
                   </ul>
+                  <DeliveryTimePicker restaurantId={Number(id)} value={slot} onChange={(next) => {
+                    setSlot(next);
+                    setOrderError("");
+                  }} />
+
+                  {discount > 0 && (
+                    <>
+                      <div className="receipt-row">
+                        <span>Subtotal</span>
+                        <span className="price">{money(total)}</span>
+                      </div>
+                      <div className="receipt-row saving">
+                        <span>
+                          Booked {slot.days_ahead} {slot.days_ahead === 1 ? "day" : "days"} ahead (
+                          {discountPercent}% off)
+                        </span>
+                        <span className="price">−{money(discount)}</span>
+                      </div>
+                    </>
+                  )}
                   <div className="receipt-total">
                     <span>Total</span>
-                    <span className="price">{money(total)}</span>
+                    <span className="price">{money(payable)}</span>
                   </div>
-                  <button className="btn btn-primary btn-lg btn-block" onClick={handlePlaceOrder}>
-                    Place order
+                  {orderError && <Alert>{orderError}</Alert>}
+                  <button
+                    className="btn btn-primary btn-lg btn-block"
+                    onClick={handlePlaceOrder}
+                    disabled={placing}
+                  >
+                    {placing
+                      ? "Placing order..."
+                      : slot
+                        ? `Schedule for ${formatDay(slot.date)}`
+                        : "Place order"}
                   </button>
 
                   <ScheduleForm
