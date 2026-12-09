@@ -196,3 +196,27 @@ export const fetchScheduleAheadOptions = (restaurantId) =>
 
 export const releaseScheduledOrder = (orderId) =>
   scheduleRequest(`/api/orders/${orderId}/release`, { method: "POST" });
+
+// ---------- My orders (ORD-3) ----------
+
+export const fetchCustomerOrders = (customerId) =>
+  scheduleRequest(`/api/customers/${customerId}/orders`);
+
+export const cancelOrder = (orderId, customerId) =>
+  scheduleRequest(`/api/orders/${orderId}/cancel`, {
+    method: "POST",
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ customer_id: customerId }),
+  });
+
+// ---------- Sold out (MENU-2) and restaurant complaints ----------
+
+export const setMenuItemAvailable = (restaurantId, itemId, available) =>
+  scheduleRequest(`/api/restaurants/${restaurantId}/menu/${itemId}`, {
+    method: "PATCH",
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ available }),
+  });
+
+export const fetchRestaurantComplaints = (restaurantId) =>
+  scheduleRequest(`/api/restaurants/${restaurantId}/complaints`);

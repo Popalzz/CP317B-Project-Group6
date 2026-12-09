@@ -65,6 +65,7 @@ const STATUS_STYLE = {
   paused: { cls: "badge-paused", icon: "pause", label: "Paused" },
   cancelled: { cls: "badge-cancelled", icon: "x", label: "Cancelled" },
   Scheduled: { cls: "badge-scheduled", icon: "calendar" },
+  Cancelled: { cls: "badge-cancelled", icon: "x" },
   // Complaint statuses
   Open: { cls: "badge-open", icon: "alert" },
   "In review": { cls: "badge-review", icon: "search" },

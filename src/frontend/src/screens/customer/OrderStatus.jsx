@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { fetchOrder, fetchMenu, fetchOrderEta } from "../../api";
 import { Alert, Icon, Loading, StatusBadge, StatusIcon, formatDay, money, prettyWindow } from "../../components/ui";
+import { useAuth } from "../../auth.jsx";
+import CancelBooking from "./CancelBooking";
 
 const REFRESH_MS = 4000;
 
@@ -17,6 +19,7 @@ const STAGES = [
 
 export default function OrderStatus() {
   const { orderId } = useParams();
+  const { user } = useAuth();
 
   const [order, setOrder] = useState(null);
   const [menu, setMenu] = useState(null);
@@ -136,6 +139,7 @@ export default function OrderStatus() {
   const currentIndex = STAGES.indexOf(order.status);
   const delivered = order.status === "Delivered";
   const scheduled = order.status === "Scheduled";
+  const cancelled = order.status === "Cancelled";
   const slot = order.scheduled_for;
 
   function itemName(item) {
@@ -144,7 +148,8 @@ export default function OrderStatus() {
   }
 
   let headline = "Order sent to the restaurant";
-  if (scheduled) headline = `Booked for ${formatDay(slot.date, { weekday: "long", month: "long", day: "numeric" })}`;
+  if (cancelled) headline = "This order was cancelled";
+  else if (scheduled) headline = `Booked for ${formatDay(slot.date, { weekday: "long", month: "long", day: "numeric" })}`;
   else if (delivered) headline = "Delivered. Enjoy!";
   else if (order.status === "On the way") headline = "On its way to you";
   else if (order.status === "Ready") headline = "Packed and waiting for a driver";
@@ -155,8 +160,8 @@ export default function OrderStatus() {
 
   return (
     <main className="page page-narrow">
-      <Link to="/customer" className="back-link">
-        <Icon name="arrowLeft" size={16} stroke={2.6} /> All restaurants
+      <Link to="/customer/orders" className="back-link">
+        <Icon name="arrowLeft" size={16} stroke={2.6} /> My orders
       </Link>
 
       {/* A refresh failed, but the last known status is still shown. */}
@@ -177,8 +182,19 @@ export default function OrderStatus() {
               <StatusBadge status={order.status} />
             </div>
             {scheduled && (
+              <>
+                <p className="muted small" style={{ marginTop: 12 }}>
+                  Delivered between {prettyWindow(slot.window)}. The restaurant starts cooking on the day.
+                  You can cancel until then.
+                </p>
+                <div style={{ marginTop: 12 }}>
+                  <CancelBooking order={order} customerId={user.id} onCancelled={(o) => setOrder(o)} />
+                </div>
+              </>
+            )}
+            {cancelled && (
               <p className="muted small" style={{ marginTop: 12 }}>
-                Delivered between {prettyWindow(slot.window)}. The restaurant starts cooking on the day.
+                You cancelled this booking, so you won't be charged.
               </p>
             )}
             {!scheduled && !delivered && eta && (
@@ -188,7 +204,7 @@ export default function OrderStatus() {
             )}
           </div>
 
-          {scheduled ? (
+          {cancelled ? null : scheduled ? (
             <div className="eta-sticker date" role="img" aria-label={`Scheduled for ${formatDay(slot.date)}`}>
               <span className="about">{formatDay(slot.date, { weekday: "short" })}</span>
               <span className="num">{formatDay(slot.date, { day: "numeric" })}</span>
@@ -215,7 +231,7 @@ export default function OrderStatus() {
 
         {/* Progress uses icons and text, not colour alone (accessibility). */}
         <h2 className="sr-only">Progress</h2>
-        <ol className="stepper">
+        <ol className="stepper" hidden={cancelled}>
           {STAGES.map((stage, index) => {
             const done = index < currentIndex || delivered;
             const current = index === currentIndex && !delivered;
@@ -265,7 +281,7 @@ export default function OrderStatus() {
           <div className="fact">
             <div className="k">Total</div>
             <div className="v big">{money(order.total)}</div>
-            {order.discount > 0 && (
+            {order.discount > 0 && !cancelled && (
               <p className="saved">
                 You saved {money(order.discount)} ({order.discount_percent}% off for booking ahead)
               </p>
