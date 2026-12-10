@@ -60,7 +60,6 @@ def get_restaurants():
 			})	
 	return jsonify(eligible_rest)
 
-print("test distance", calculate_dist(43.45, -80.49, 43.45, -80.49))
 if __name__ == "__main__":
 	app.run(debug=True, port=5001)
 
