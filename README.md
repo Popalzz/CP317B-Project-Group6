@@ -116,7 +116,6 @@ and the restaurant or driver in another to follow one order end to end.
 ## Tests
 
 ```bash
-pip install pytest
 cd src/backend
 python3 -m pytest -q
 ```
