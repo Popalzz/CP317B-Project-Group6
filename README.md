@@ -20,7 +20,7 @@ MukMuk connects four kinds of users in one web app:
 | Omar Najwa      | Live tracking: order tracking, delivery status, messages    |
 
 ## Running the app
-
+.
 You need Python 3.10+ and Node.js 20.19+ (22 recommended).
 
 **1. Backend** (Flask, runs on port 5001)
